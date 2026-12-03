@@ -1,0 +1,6 @@
+*.fbsws.user/
+
+# CODESYS generated files
+**/.intermediate/
+**/*.lock.json
+**/.cache/
