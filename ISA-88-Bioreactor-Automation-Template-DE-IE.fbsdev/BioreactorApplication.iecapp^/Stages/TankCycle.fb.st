@@ -1,11 +1,10 @@
 FUNCTION_BLOCK TankCycle_FB_ST
-FUNCTION_BLOCK TankCycle_FB_ST
 VAR_INPUT
     Start_Cycle       : BOOL;   // trigger to start cycle
-    Tn_Level_High     : BOOL;   // tank full sensor
-    Tn_Level_Low      : BOOL;   // tank empty sensor
-    Tn_Temp_Value     : REAL;   // current temperature
-    Tn_Temp_Setpoint  : REAL;   // desired temperature
+    T1_Level_High     : BOOL;   // tank full sensor
+    T1_Level_Low      : BOOL;   // tank empty sensor
+    T1_Temp_Value     : REAL;   // current temperature
+    T1_Temp_Setpoint  : REAL;   // desired temperature
 END_VAR
 
 VAR_OUTPUT

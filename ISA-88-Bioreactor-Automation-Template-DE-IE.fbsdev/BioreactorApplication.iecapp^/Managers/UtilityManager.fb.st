@@ -1,8 +1,14 @@
-FUNCTION_BLOCK UtilityMonitor_FB_ST
+FUNCTION_BLOCK UtilityMonitor
 VAR_INPUT
     Steam_Available        : BOOL;   // TRUE if steam supply is available
     ChilledWater_Available : BOOL;   // TRUE if chilled water supply is available
     Air_Available          : BOOL;   // TRUE if compressed air supply is available
+
+    // Utility outputs
+    Steam_OK        : BOOL;
+    ChilledWater_OK : BOOL;
+    Air_OK          : BOOL;
+    Utilities_OK    : BOOL;
 END_VAR
 
 VAR_OUTPUT

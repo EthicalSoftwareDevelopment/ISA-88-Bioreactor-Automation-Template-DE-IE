@@ -4,7 +4,7 @@ VAR
     CycleMgr      : CycleManager_FB_ST;
 
     // Submodules
-    TankCycle     : TankCycler_FB_ST;
+    TankCycle     : TankCycle_FB_ST;
     PumpCtrl      : PumpController_FB_ST;
     ThermalCtrl   : ThermalManager_FB_ST;
     MixerCtrl     : MixerController_FB_ST;
@@ -23,6 +23,19 @@ VAR
     Plant_Stopped    : BOOL;
     Tank1_StartCycle : BOOL;
     Tank1_StartCIP   : BOOL;
+
+    T1_Level_High    : BOOL;   // map to digital input
+    T1_Level_Low     : BOOL;   // map to digital input
+    T1_Temp_Sensor   : REAL;   // map to analog input
+    T1_Temp_Setpoint : REAL;   // operator setpoint
+
+    Start_Cycle      : BOOL;
+    Tn_Level_High    : BOOL;
+    Tn_Level_Low     : BOOL;
+    Tn_Temp_Value    : REAL;
+    Tn_Temp_Setpoint : REAL;
+
+    Ack_Alarm : BOOL;
 END_VAR
 
 // --- Supervisory orchestration ---
@@ -31,7 +44,7 @@ CycleMgr(
     Global_Stop := Global_Stop,
     Tank1_CycleComplete := TankCycle.Cycle_Complete,
     Tank2_CycleComplete := FALSE, // add if you have Tank2
-    CIP_Complete_T1 := CIPCtrl.CIP_Complete,
+    CIP_Complete_T1 := CIPManager.CIP_Complete,
     CIP_Complete_T2 := FALSE,
     Utilities_OK := UtilityCtrl.Utilities_OK,
     Interlock_OK := InterlockCtrl.Interlock_OK,
@@ -68,7 +81,7 @@ MixerCtrl(
     Fill_Complete := TankCycle.Fill_Complete
 );
 
-CIPCtrl(
+CIPManager(
     Start_CIP := Tank1_StartCIP,
     Cycle_Complete := TankCycle.Cycle_Complete
 );
@@ -76,14 +89,17 @@ CIPCtrl(
 AlarmCtrl(
     Pump_Alarm := PumpCtrl.Pump_Alarm,
     Thermal_Alarm := ThermalCtrl.Thermal_Alarm,
-    Mixer_Alarm := MixerCtrl.Mixer_Alarm,
-    CIP_Alarm := CIPCtrl.CIP_Alarm,
+    Mixer_Alarm := MixStage_FB.Mix_Alarm,
+    CIP_Alarm := CIPManager.CIP_Alarm,
     Ack_Alarm := Ack_Alarm
 );
 
-InterlockCtrl(
-    Cycle_Active := TankCycle.Cycle_Active,
-    Utility_OK := UtilityCtrl.Utilities_OK
+InterlockManager(
+    Tank_Empty       := Tank_Empty_Sig,
+    OutletValve_Open := OutletValve_Open_Sig,
+    Cycle_Active     := Cycle_Active_Sig,
+    CIP_Active       := CIP_Active_Sig,
+    Utility_OK       := Utility_OK_Sig
 );
 
 UtilityCtrl(); // monitors steam, water, air
