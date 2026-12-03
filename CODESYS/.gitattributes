@@ -1,0 +1,16 @@
+# 1. Force consistent line endings for documentation and scripts
+*.txt       text eol=crlf
+*.md        text eol=lf
+*.json      text eol=lf
+
+# 2. Treat CODESYS project files, binaries, and export files as binary
+# This prevents git from corrupting them during merges or line-ending conversions
+*.project   binary
+*.projectarchive binary
+*.library   binary
+*.compiled-library binary
+*.export    binary
+
+# 3. Handle specific automation engineering formats
+*.plcproj   text eol=crlf
+*.tcproj    text eol=crlf
