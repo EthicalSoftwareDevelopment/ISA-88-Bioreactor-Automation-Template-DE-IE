@@ -9,7 +9,7 @@
 	"extensions": {
 		"BaseDevice.PlcConfig": {
 			"configuration": {
-				"applicationForIoHandling": "Application",
+				"applicationForIoHandling": "BioreactorApplication",
 				"updateIosInStop": false,
 				"stopResetBehaviour": "KeepCurrentValues",
 				"generateForceVariables": false,
