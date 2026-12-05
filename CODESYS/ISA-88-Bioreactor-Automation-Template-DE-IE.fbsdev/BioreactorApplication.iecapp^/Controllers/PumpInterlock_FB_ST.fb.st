@@ -9,3 +9,4 @@ END_VAR
 
 // Interlock logic
 Pump_Enable := NOT Heater;
+END_FUNCTION_BLOCK

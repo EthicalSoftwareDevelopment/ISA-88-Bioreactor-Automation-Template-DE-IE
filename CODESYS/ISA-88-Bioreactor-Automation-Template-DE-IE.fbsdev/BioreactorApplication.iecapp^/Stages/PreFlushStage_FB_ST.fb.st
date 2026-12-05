@@ -22,3 +22,4 @@ IF Start_PreFlush AND NOT PreFlush_Complete THEN
         Pump := FALSE;
     END_IF;
 END_IF;
+END_FUNCTION_BLOCK

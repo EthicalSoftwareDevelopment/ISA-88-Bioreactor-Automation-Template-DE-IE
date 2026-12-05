@@ -22,3 +22,4 @@ IF Start_Rinse AND NOT Rinse_Complete THEN
         Pump := FALSE;
     END_IF;
 END_IF;
+END_FUNCTION_BLOCK

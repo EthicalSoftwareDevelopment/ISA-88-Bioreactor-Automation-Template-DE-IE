@@ -22,3 +22,4 @@ IF Start_Wash AND NOT Wash_Complete THEN
         Heater := FALSE;
     END_IF;
 END_IF;
+END_FUNCTION_BLOCK

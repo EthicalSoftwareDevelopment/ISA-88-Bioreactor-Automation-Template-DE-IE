@@ -17,3 +17,4 @@ END_VAR
 TON_Thermal(IN := (Cycle_Active AND Mix_Complete), PT := PT);
 
 ThermalTimer_Done := TON_Thermal.Q;
+END_FUNCTION_BLOCK

@@ -10,8 +10,8 @@ END_VAR
 VAR_OUTPUT
     CIP_Active   : BOOL := FALSE; // TRUE while CIP is running
     CIP_Complete : BOOL := FALSE; // TRUE when all stages finished
-    CIP_Alarm : BOOL := FALSE;
-    
+    CIP_Alarm    : BOOL := FALSE;
+
     // Stage control signals
     PreFlush_Start   : BOOL := FALSE;
     Wash_Start       : BOOL := FALSE;
@@ -32,8 +32,7 @@ END_VAR
 
 VAR
     StageStep : INT := 0; // 0=Idle, 1=PreFlush, 2=Wash, 3=Rinse, 4=Sterilize
-    UtilityFB : UtilityManager;
-
+    UtilityFB : UtilityMonitor;
 END_VAR
 
 // --- CIP orchestration logic ---
@@ -48,7 +47,7 @@ IF Stop_CIP THEN
 
     PreFlush_Stop := TRUE; Wash_Stop := TRUE;
     Rinse_Stop := TRUE; Sterilize_Stop := TRUE;
-END_IF;
+END_IF
 
 // Start sequence
 IF Start_CIP AND Tank_Empty AND (StageStep = 0) THEN
@@ -56,7 +55,7 @@ IF Start_CIP AND Tank_Empty AND (StageStep = 0) THEN
     CIP_Complete := FALSE;
     StageStep := 1;
     PreFlush_Start := TRUE;
-END_IF;
+END_IF
 
 // Stage transitions
 CASE StageStep OF
@@ -66,7 +65,7 @@ CASE StageStep OF
             PreFlush_Stop := TRUE;
             StageStep := 2;
             Wash_Start := TRUE;
-        END_IF;
+        END_IF
 
     2: // Wash
         IF Wash_Complete THEN
@@ -74,7 +73,7 @@ CASE StageStep OF
             Wash_Stop := TRUE;
             StageStep := 3;
             Rinse_Start := TRUE;
-        END_IF;
+        END_IF
 
     3: // Rinse
         IF Rinse_Complete THEN
@@ -82,7 +81,7 @@ CASE StageStep OF
             Rinse_Stop := TRUE;
             StageStep := 4;
             Sterilize_Start := TRUE;
-        END_IF;
+        END_IF
 
     4: // Sterilize
         IF Sterilize_Complete THEN
@@ -91,15 +90,12 @@ CASE StageStep OF
             StageStep := 0;
             CIP_Active := FALSE;
             CIP_Complete := TRUE;
-        END_IF;
-END_CASE;
+        END_IF
+END_CASE
 
-UtilityManager(
-    Steam_Available := Steam_Available,
-    ChilledWater_Available := ChilledWater_Available,
-    Air_Available := Air_Available,
-    Utilities_OK => Utilities_OK,
-    Steam_OK => Steam_OK,
-    ChilledWater_OK => ChilledWater_OK,
-    Air_OK => Air_OK
-);
+// Utility status: the Steam/ChilledWater/Air inputs are supplied by the
+// orchestrator (PLC_PRG) so they are not wired here yet; this call just keeps
+// the utility monitor available to the CIP manager.
+UtilityFB();
+
+END_FUNCTION_BLOCK

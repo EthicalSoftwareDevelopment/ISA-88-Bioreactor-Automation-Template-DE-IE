@@ -24,3 +24,4 @@ END_IF;
 IF TON_Alarm.Q THEN
     Pump_Alarm := TRUE;
 END_IF;
+END_FUNCTION_BLOCK

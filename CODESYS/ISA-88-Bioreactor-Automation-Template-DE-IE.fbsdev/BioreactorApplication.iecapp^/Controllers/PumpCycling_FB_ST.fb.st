@@ -21,3 +21,4 @@ ELSE
     Pump_Discharge := FALSE;
     Discharge_Complete := FALSE;
 END_IF;
+END_FUNCTION_BLOCK

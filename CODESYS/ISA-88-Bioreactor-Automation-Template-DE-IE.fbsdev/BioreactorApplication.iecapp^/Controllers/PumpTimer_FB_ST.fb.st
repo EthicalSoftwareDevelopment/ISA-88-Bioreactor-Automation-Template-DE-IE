@@ -17,3 +17,4 @@ END_VAR
 TON_Pump(IN := (Cycle_Active AND Stage_Ready), PT := PT);
 
 PumpTimer_Done := TON_Pump.Q;
+END_FUNCTION_BLOCK

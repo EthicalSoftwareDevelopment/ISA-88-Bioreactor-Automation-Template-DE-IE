@@ -10,3 +10,4 @@ END_VAR
 
 // Interlock logic
 Thermal_Enable := NOT (Pump_Discharge OR Mixer_Motor);
+END_FUNCTION_BLOCK

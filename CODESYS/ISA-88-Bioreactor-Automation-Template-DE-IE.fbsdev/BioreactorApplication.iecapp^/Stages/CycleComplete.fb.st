@@ -23,7 +23,7 @@ END_IF;
 
 IF Cycle_Active AND Discharge_Complete THEN
     T1_Cycle_Complete := TRUE;
-    Cycle_Active := FALSE;   // reset latch
+    // active-cycle latch reset is handled in TankCycle_FB_ST
 END_IF;
 
 

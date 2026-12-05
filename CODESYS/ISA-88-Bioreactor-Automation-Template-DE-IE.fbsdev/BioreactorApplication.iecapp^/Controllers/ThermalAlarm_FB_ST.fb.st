@@ -14,3 +14,4 @@ IF Tn_Temp_Value > Tn_Temp_Max THEN
 ELSE
     Thermal_Alarm := FALSE;
 END_IF;
+END_FUNCTION_BLOCK
