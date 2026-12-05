@@ -90,7 +90,10 @@ MixerCtrl(
 CIPCtrl(
     Start_CIP := Tank1_StartCIP,
     Stop_CIP := Global_Stop,
-    Tank_Empty := T1_Level_Low
+    Tank_Empty := T1_Level_Low,
+    Steam_Available := Steam_Available,
+    ChilledWater_Available := ChilledWater_Available,
+    Air_Available := Air_Available
 );
 
 UtilityCtrl(

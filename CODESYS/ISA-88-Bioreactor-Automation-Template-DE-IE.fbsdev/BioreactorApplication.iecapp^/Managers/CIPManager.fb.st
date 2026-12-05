@@ -5,6 +5,11 @@ VAR_INPUT
     Tank_Empty      : BOOL;   // TRUE if tank is empty (required for CIP)
     CIP_Temp_Sensor : REAL;   // Temperature feedback
     CIP_Flow_Sensor : BOOL;   // Flow feedback
+
+    // Utilities (required before CIP can start)
+    Steam_Available        : BOOL;
+    ChilledWater_Available : BOOL;
+    Air_Available          : BOOL;
 END_VAR
 
 VAR_OUTPUT
@@ -35,6 +40,13 @@ VAR
     UtilityFB : UtilityMonitor;
 END_VAR
 
+// --- Utility status (evaluated first so the start gate can use it) ---
+UtilityFB(
+    Steam_Available := Steam_Available,
+    ChilledWater_Available := ChilledWater_Available,
+    Air_Available := Air_Available
+);
+
 // --- CIP orchestration logic ---
 IF Stop_CIP THEN
     // Reset everything
@@ -49,8 +61,8 @@ IF Stop_CIP THEN
     Rinse_Stop := TRUE; Sterilize_Stop := TRUE;
 END_IF
 
-// Start sequence
-IF Start_CIP AND Tank_Empty AND (StageStep = 0) THEN
+// Start sequence (requires utilities available)
+IF Start_CIP AND Tank_Empty AND UtilityFB.Utilities_OK AND (StageStep = 0) THEN
     CIP_Active := TRUE;
     CIP_Complete := FALSE;
     StageStep := 1;
@@ -92,10 +104,5 @@ CASE StageStep OF
             CIP_Complete := TRUE;
         END_IF
 END_CASE
-
-// Utility status: the Steam/ChilledWater/Air inputs are supplied by the
-// orchestrator (PLC_PRG) so they are not wired here yet; this call just keeps
-// the utility monitor available to the CIP manager.
-UtilityFB();
 
 END_FUNCTION_BLOCK
