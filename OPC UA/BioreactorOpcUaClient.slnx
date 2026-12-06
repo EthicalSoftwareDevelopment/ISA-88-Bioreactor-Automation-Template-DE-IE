@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Bioreactor.Core/Bioreactor.Core.csproj" />
-    <Project Path="src/Bioreactor.Hmi/Bioreactor.Hmi.csproj" />
     <Project Path="src/BioreactorOpcUaClient/BioreactorOpcUaClient.csproj" />
   </Folder>
+  <Folder Name="/shared/">
+    <Project Path="../Bioreactor.Core/Bioreactor.Core.csproj" />
+  </Folder>
 </Solution>
+

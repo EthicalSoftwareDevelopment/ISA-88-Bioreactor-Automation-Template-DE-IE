@@ -12,3 +12,7 @@
 # AI-assistant rules & guardrails
 /.clinerules/
 /.github/copilot-instructions.md
+
+# Build output (all projects)
+**/bin/
+**/obj/

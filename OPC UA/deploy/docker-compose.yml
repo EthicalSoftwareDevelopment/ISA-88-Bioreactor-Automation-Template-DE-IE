@@ -17,8 +17,8 @@ services:
 
   collector:
     build:
-      context: ..
-      dockerfile: deploy/collector.Dockerfile
+      context: ../..
+      dockerfile: OPC UA/deploy/collector.Dockerfile
     restart: unless-stopped
     depends_on:
       - questdb
@@ -34,8 +34,8 @@ services:
 
   hmi:
     build:
-      context: ..
-      dockerfile: deploy/hmi.Dockerfile
+      context: ../..
+      dockerfile: OPC UA/deploy/hmi.Dockerfile
     restart: unless-stopped
     depends_on:
       - redis

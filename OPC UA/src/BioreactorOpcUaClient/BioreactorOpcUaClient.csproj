@@ -30,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Bioreactor.Core\Bioreactor.Core.csproj" />
+    <ProjectReference Include="..\..\..\Bioreactor.Core\Bioreactor.Core.csproj" />
   </ItemGroup>
 
 </Project>

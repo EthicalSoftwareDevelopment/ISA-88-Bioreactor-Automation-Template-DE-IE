@@ -84,10 +84,10 @@ mode. Tables: `TagHistory` (timestamp, tag, value, quality) and `Alarms`
 ## Architecture & projects (IIoT/SCADA)
 
 ```
-src/Bioreactor.Core          # contracts: IHistorian, ILiveStateStore, ILeaderElection, options
-src/BioreactorOpcUaClient    # collector: OPC UA (+ simulation) -> historian + Redis live state
-src/Bioreactor.Hmi           # Blazor Server HMI (separate project): live (Redis), trends (QuestDB)
-deploy/                      # docker-compose: questdb, redis, traefik, grafana, 2x collector, 2x hmi
+Bioreactor.Core/                 # shared contracts: IHistorian, ILiveStateStore, ILeaderElection
+OPC UA/src/BioreactorOpcUaClient # collector: OPC UA (+ simulation) -> historian + Redis live state
+HMI/Bioreactor.Hmi               # Blazor Server HMI (separate solution): live (Redis), trends (QuestDB)
+OPC UA/deploy/                   # docker-compose: questdb, redis, traefik, grafana, 2x collector, 2x hmi
 ```
 
 - **Historian** (`IHistorian`, DI): `QuestDbHistorian` (ILP/HTTP) or `SqliteHistoryStore` (dev), wrapped by `BufferedHistorian` (store-and-forward).
