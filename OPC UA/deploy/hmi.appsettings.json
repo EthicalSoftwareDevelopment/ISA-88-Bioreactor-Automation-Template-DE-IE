@@ -1,0 +1,8 @@
+{
+  "Redis": { "ConnectionString": "redis:6379" },
+  "Historian": { "QuestDbUrl": "http://questdb:9000" },
+  "Logging": {
+    "LogLevel": { "Default": "Information", "Microsoft.AspNetCore": "Warning" }
+  },
+  "AllowedHosts": "*"
+}

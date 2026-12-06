@@ -1,0 +1,62 @@
+{
+  "OpcUa": {
+    "DemoMode": true,
+    "EndpointUrl": "opc.tcp://host.docker.internal:4840",
+    "SecurityPolicy": "None",
+    "SecurityMode": "None",
+    "Username": "",
+    "Password": "",
+    "SessionTimeoutMs": 60000,
+    "PublishingIntervalMs": 500,
+    "AcceptUntrustedCertificates": false
+  },
+  "Database": {
+    "Path": "data/bioreactor.db",
+    "BatchSize": 200,
+    "FlushIntervalMs": 1000,
+    "RetentionDays": 30,
+    "QueueCapacity": 100000
+  },
+  "Historian": {
+    "Type": "questdb",
+    "QuestDbUrl": "http://questdb:9000",
+    "BufferCapacity": 100000
+  },
+  "Redis": {
+    "Enabled": true,
+    "ConnectionString": "redis:6379",
+    "LeaderLeaseSeconds": 5
+  },
+  "Tags": [
+    { "Name": "Global_Start",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Global_Start",       "Writable": true,  "Deadband": 0 },
+    { "Name": "Global_Stop",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Global_Stop",        "Writable": true,  "Deadband": 0 },
+    { "Name": "Ack_Alarm",          "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Ack_Alarm",          "Writable": true,  "Deadband": 0 },
+    { "Name": "Reset_Counter",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Reset_Counter",      "Writable": true,  "Deadband": 0 },
+    { "Name": "T1_Temp_Setpoint",   "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Temp_Setpoint",   "Writable": true,  "Deadband": 0 },
+    { "Name": "T1_Temp_Sensor",     "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Temp_Sensor",     "Writable": false, "Deadband": 0.1 },
+    { "Name": "T1_Level_High",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Level_High",      "Writable": false, "Deadband": 0 },
+    { "Name": "T1_Level_Low",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Level_Low",       "Writable": false, "Deadband": 0 },
+    { "Name": "Plant_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Plant_Active",       "Writable": false, "Deadband": 0 },
+    { "Name": "Cycle_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Cycle_Active",       "Writable": false, "Deadband": 0 },
+    { "Name": "Cycle_Complete",     "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Cycle_Complete",     "Writable": false, "Deadband": 0 },
+    { "Name": "Fill_Complete",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Fill_Complete",      "Writable": false, "Deadband": 0 },
+    { "Name": "Mix_Complete",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Mix_Complete",       "Writable": false, "Deadband": 0 },
+    { "Name": "Heat_Complete",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Heat_Complete",      "Writable": false, "Deadband": 0 },
+    { "Name": "Discharge_Complete", "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Discharge_Complete", "Writable": false, "Deadband": 0 },
+    { "Name": "Valve_Inlet",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Valve_Inlet",        "Writable": false, "Deadband": 0 },
+    { "Name": "Valve_Outlet",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Valve_Outlet",       "Writable": false, "Deadband": 0 },
+    { "Name": "Mixer_Motor",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Mixer_Motor",        "Writable": false, "Deadband": 0 },
+    { "Name": "Heater",             "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Heater",             "Writable": false, "Deadband": 0 },
+    { "Name": "CIP_Active",         "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.CIPCtrl.CIP_Active",           "Writable": false, "Deadband": 0 },
+    { "Name": "CIP_Complete",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.CIPCtrl.CIP_Complete",         "Writable": false, "Deadband": 0 },
+    { "Name": "Utilities_OK",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.UtilityCtrl.Utilities_OK",     "Writable": false, "Deadband": 0 },
+    { "Name": "Alarm_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Active",       "Writable": false, "Deadband": 0 },
+    { "Name": "Alarm_Code",         "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Code",         "Writable": false, "Deadband": 0 },
+    { "Name": "Alarm_Message",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Message",      "Writable": false, "Deadband": 0 },
+    { "Name": "Alarm_Latched",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Latched",      "Writable": false, "Deadband": 0 },
+    { "Name": "Batch_Count",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.BatchCtrl.Batch_Count",        "Writable": false, "Deadband": 0 }
+  ],
+  "Logging": {
+    "LogLevel": { "Default": "Information" }
+  }
+}

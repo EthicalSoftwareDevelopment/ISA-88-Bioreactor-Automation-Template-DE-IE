@@ -1,0 +1,81 @@
+services:
+  questdb:
+    image: questdb/questdb:latest
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # HTTP (ILP write + REST SQL)
+      - "9009:9009"   # ILP TCP
+      - "8812:8812"   # Postgres wire
+    volumes:
+      - questdb-data:/var/lib/questdb
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  collector:
+    build:
+      context: ..
+      dockerfile: deploy/collector.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - questdb
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach a CODESYS server on the host
+    volumes:
+      - ./collector.appsettings.json:/app/appsettings.json:ro
+    # Run two instances (active/standby) — leadership via Redis:
+    #   docker compose up --scale collector=2
+    deploy:
+      replicas: 2
+
+  hmi:
+    build:
+      context: ..
+      dockerfile: deploy/hmi.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - questdb
+    environment:
+      - ASPNETCORE_HTTP_PORTS=8080
+    volumes:
+      - ./hmi.appsettings.json:/app/appsettings.json:ro
+    deploy:
+      replicas: 2
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hmi.rule=PathPrefix(`/`)"
+      - "traefik.http.services.hmi.loadbalancer.server.port=8080"
+      # Blazor Server uses SignalR (WebSockets) -> sticky sessions required:
+      - "traefik.http.services.hmi.loadbalancer.sticky.cookie=true"
+
+  traefik:
+    image: traefik:v3.1
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    depends_on:
+      - questdb
+    environment:
+      - GF_INSTALL_PLUGINS=questdb-questdb-datasource
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+volumes:
+  questdb-data:
