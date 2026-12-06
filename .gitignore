@@ -1,0 +1,14 @@
+# ---------------------------------------------------------------------------
+# Non-versioned governance & AI-assistant documents (kept local; not committed)
+# ---------------------------------------------------------------------------
+
+# Requirements, roadmap, guidelines, issues & runbook docs
+/REQUIREMENTS.md
+/ROADMAP.md
+/BEST_PRACTICES.md
+/ISSUES.md
+/PHASE1-RUNBOOK.md
+
+# AI-assistant rules & guardrails
+/.clinerules/
+/.github/copilot-instructions.md

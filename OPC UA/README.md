@@ -39,6 +39,7 @@ dotnet run   --project src/BioreactorOpcUaClient/BioreactorOpcUaClient.csproj
 | Section | Field | Meaning |
 |---------|-------|---------|
 | `OpcUa` | `EndpointUrl` | e.g. `opc.tcp://<host>:4840` |
+| `OpcUa` | `DemoMode` | `true` = run with simulated data (no CODESYS backend) |
 | `OpcUa` | `SecurityPolicy` / `SecurityMode` | `None` (lab) → `Basic256Sha256` + `Sign`/`SignAndEncrypt` (prod, `SEC-01`) |
 | `OpcUa` | `Username` / `Password` | optional; required for authenticated writes (`SEC-03`) |
 | `OpcUa` | `PublishingIntervalMs` | subscription rate (target 200–1000 ms) |
@@ -47,6 +48,19 @@ dotnet run   --project src/BioreactorOpcUaClient/BioreactorOpcUaClient.csproj
 
 > Fill `Tags[].NodeId` with the real NodeIds from **UaExpert** (paste from the
 > running server). Only the writable set in `REQUIREMENTS.md` §9.1 is `Writable: true`.
+
+## Demo mode & dependency injection
+
+Data sources are DI-registered (`IBioreactorClient`):
+
+| Config | Active source |
+|--------|---------------|
+| `DemoMode = true` | `SimulatedClientService` (no backend) |
+| `DemoMode = false`, backend reachable | `OpcUaClientService` (CODESYS OPC UA) |
+| `DemoMode = false`, backend unreachable | **fails over** to simulation (graceful) |
+
+`FallbackBioreactorClient` picks the source and handles the failover, so the app
+never crashes when the CODESYS backend is unavailable.
 
 ## Data
 
@@ -66,3 +80,19 @@ mode. Tables: `TagHistory` (timestamp, tag, value, quality) and `Alarms`
 
 - Never set `SecurityPolicy=None` for production (a warning is emitted).
 - No secrets are hard-coded; keep credentials out of source control.
+
+## Architecture & projects (IIoT/SCADA)
+
+```
+src/Bioreactor.Core          # contracts: IHistorian, ILiveStateStore, ILeaderElection, options
+src/BioreactorOpcUaClient    # collector: OPC UA (+ simulation) -> historian + Redis live state
+src/Bioreactor.Hmi           # Blazor Server HMI (separate project): live (Redis), trends (QuestDB)
+deploy/                      # docker-compose: questdb, redis, traefik, grafana, 2x collector, 2x hmi
+```
+
+- **Historian** (`IHistorian`, DI): `QuestDbHistorian` (ILP/HTTP) or `SqliteHistoryStore` (dev), wrapped by `BufferedHistorian` (store-and-forward).
+- **HA**: two collectors, Redis-lease leader election — only the leader polls + writes.
+- **Stateless HMI**: live state in Redis, history in QuestDB, behind Traefik (sticky cookie for SignalR).
+- **Grafana** for trends (QuestDB datasource, pre-provisioned).
+
+Config: `Historian.Type` = `sqlite|questdb`; `Redis.Enabled` toggles HA + live publishing. See `deploy/README.md`.

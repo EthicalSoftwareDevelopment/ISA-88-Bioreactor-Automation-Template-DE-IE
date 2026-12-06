@@ -4,3 +4,5 @@
 **/.intermediate/
 **/*.lock.json
 **/.cache/
+**/.compileContexts/
+**/.bootapp/

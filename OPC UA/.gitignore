@@ -1,0 +1,10 @@
+# Build output
+bin/
+obj/
+
+# Runtime data (SQLite history, WAL files) and certificates
+data/
+pki/
+
+# Local logs
+*.log
