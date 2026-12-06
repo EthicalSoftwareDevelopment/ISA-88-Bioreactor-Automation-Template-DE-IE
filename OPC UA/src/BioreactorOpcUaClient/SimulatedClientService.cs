@@ -52,6 +52,7 @@ public sealed class SimulatedClientService : IBioreactorClient
 
     public StatusCode Write(string tagName, object value)
     {
+        if (!_gate.IsActive) throw new InvalidOperationException("Not the active collector; writes are disabled (FR-HA-06).");
         if (!_tagsByName.TryGetValue(tagName, out var tag)) throw new InvalidOperationException($"Unknown tag '{tagName}'.");
         if (!tag.Writable) throw new InvalidOperationException($"Tag '{tagName}' is not writable (write whitelist).");
 

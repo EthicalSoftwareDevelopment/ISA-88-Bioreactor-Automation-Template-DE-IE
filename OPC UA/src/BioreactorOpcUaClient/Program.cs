@@ -50,6 +50,7 @@ internal static class Program
 
         services.AddSingleton<ILiveStateStore, RedisLiveStateStore>();   // Redis shared state
         services.AddSingleton<ILeaderElection, RedisLeaderElection>();   // active/standby collectors
+        services.AddSingleton<ICommandSink, CommandConsumer>();          // operator commands (HMI -> Redis -> PLC)
         services.AddSingleton<OpcUaClientService>();      // real CODESYS OPC UA source
         services.AddSingleton<SimulatedClientService>();  // demo / simulation source
         services.AddSingleton<IBioreactorClient, FallbackBioreactorClient>();

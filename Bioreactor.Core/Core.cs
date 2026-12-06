@@ -7,6 +7,51 @@ public static class RedisKeys
     public const string LiveTimestamp = "bioreactor:live:ts";
     public const string AlarmsHash = "bioreactor:alarms";
     public const string LeaderKey = "bioreactor:collector:leader";
+
+    /// <summary>Operator command queue: HMI LPUSHes, the active collector RPOPs.</summary>
+    public const string CommandQueue = "bioreactor:commands";
+
+    /// <summary>Per-command outcome key (append the command id).</summary>
+    public const string CommandResultPrefix = "bioreactor:cmd:result:";
+}
+
+/// <summary>A single tag write inside an operator command.</summary>
+public readonly record struct TagWrite(string Tag, string Value);
+
+/// <summary>
+/// An operator command submitted by the HMI (FR-HMI-05) and executed by the active
+/// collector. <c>Momentary = true</c> pulses booleans (assert then release).
+/// </summary>
+public sealed record CommandRequest(
+    string Id,
+    IReadOnlyList<TagWrite> Writes,
+    string User,
+    DateTime RequestedUtc,
+    bool Momentary = false);
+
+/// <summary>Outcome of an operator command, published back to Redis for the HMI.</summary>
+public sealed record CommandResult(
+    string Id,
+    bool Ok,
+    string Status,
+    string User,
+    DateTime CompletedUtc);
+
+/// <summary>Executes operator commands forwarded over Redis (active collector only).</summary>
+public interface ICommandSink : IAsyncDisposable
+{
+    void Start();
+}
+
+/// <summary>Parses a command value string into a typed value (bool, then double, then string).</summary>
+public static class CommandValue
+{
+    public static object Parse(string s)
+    {
+        if (bool.TryParse(s, out var b)) return b;
+        if (double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d)) return d;
+        return s;
+    }
 }
 
 /// <summary>Live tag value published to shared state (Redis) for stateless HMI replicas.</summary>

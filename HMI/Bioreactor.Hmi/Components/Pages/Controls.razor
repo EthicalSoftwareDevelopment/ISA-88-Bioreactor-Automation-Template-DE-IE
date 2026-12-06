@@ -1,0 +1,151 @@
+@page "/controls"
+@using System.Globalization
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject CommandService Commands
+@inject LiveStateService Live
+<PageTitle>Controls</PageTitle>
+
+<h1>Controls</h1>
+
+@if (!Live.RedisOk || Live.LeaderId is null)
+{
+    <div class="alert alert-warning" role="alert">
+        No active collector detected — commands queue up and may expire before they run.
+    </div>
+}
+
+@if (_message is not null)
+{
+    <div class="alert @(_ok ? "alert-success" : "alert-danger")" role="alert">@_message</div>
+}
+
+<div class="row g-3">
+    <div class="col-md-6 col-xl-4">
+        <div class="card control-card h-100"><div class="card-body d-flex flex-column">
+            <h5 class="card-title">Plant</h5>
+            <p class="text-muted small flex-grow-1">
+                Start clears Stop and runs the cycle. Stop halts the plant (confirmation required).
+            </p>
+            <div class="d-flex gap-2">
+                <button class="btn btn-success" disabled="@_busy" @onclick="StartAsync">Start</button>
+                @if (!_confirmStop)
+                {
+                    <button class="btn btn-outline-danger" disabled="@_busy" @onclick="@(() => _confirmStop = true)">Stop…</button>
+                }
+                else
+                {
+                    <button class="btn btn-danger" disabled="@_busy" @onclick="StopAsync">Confirm stop</button>
+                    <button class="btn btn-link" @onclick="@(() => _confirmStop = false)">Cancel</button>
+                }
+            </div>
+        </div></div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="card control-card h-100"><div class="card-body d-flex flex-column">
+            <h5 class="card-title">Alarm &amp; batch</h5>
+            <p class="text-muted small flex-grow-1">
+                Acknowledge the latched alarm, or clear the batch counter.
+            </p>
+            <div class="d-flex gap-2">
+                <button class="btn btn-warning" disabled="@_busy" @onclick="AckAsync">Ack alarm</button>
+                <button class="btn btn-secondary" disabled="@_busy" @onclick="ResetAsync">Reset counter</button>
+            </div>
+        </div></div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="card control-card h-100"><div class="card-body d-flex flex-column">
+            <h5 class="card-title">Temperature setpoint</h5>
+            <p class="text-muted small">
+                Current: <strong>@Current("T1_Temp_Setpoint")</strong> °C · Measured: <strong>@Current("T1_Temp_Sensor")</strong> °C
+            </p>
+            <div class="input-group mb-2">
+                <input type="number" step="0.5" class="form-control" @bind="_setpoint" />
+                <span class="input-group-text">°C</span>
+            </div>
+            <button class="btn btn-primary mt-auto" disabled="@_busy" @onclick="SetTempAsync">Set setpoint</button>
+        </div></div>
+    </div>
+</div>
+
+<h5 class="mt-4">Current state</h5>
+<div class="table-responsive">
+    <table class="table table-sm table-striped mb-0">
+        <caption class="visually-hidden">Current plant state</caption>
+        <thead><tr><th>Tag</th><th>Value</th></tr></thead>
+        <tbody>
+        @foreach (var name in StateTags)
+        {
+            <tr><td>@name</td><td>@Current(name)</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private static readonly string[] StateTags =
+    [
+        "Plant_Active", "Plant_Stopped", "Cycle_Active", "Cycle_Complete", "CIP_Active",
+        "Alarm_Active", "Alarm_Code", "Alarm_Message", "Alarm_Latched",
+        "Batch_Count", "T1_Temp_Sensor", "T1_Temp_Setpoint"
+    ];
+
+    private bool _busy;
+    private bool _confirmStop;
+    private bool _ok;
+    private string? _message;
+    private double _setpoint = 30.0;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string Current(string name) => Live.Tags.FirstOrDefault(t => t.Name == name)?.Value ?? "—";
+
+    private async Task StartAsync()
+    {
+        _confirmStop = false;
+        await SendAsync("Plant start",
+            [new TagWrite("Global_Stop", "false"), new TagWrite("Global_Start", "true")], momentary: false);
+    }
+
+    private async Task StopAsync()
+    {
+        _confirmStop = false;
+        await SendAsync("Plant stop",
+            [new TagWrite("Global_Start", "false"), new TagWrite("Global_Stop", "true")], momentary: false);
+    }
+
+    private Task AckAsync() => SendAsync("Acknowledge alarm", [new TagWrite("Ack_Alarm", "true")], momentary: true);
+
+    private Task ResetAsync() => SendAsync("Reset batch counter", [new TagWrite("Reset_Counter", "true")], momentary: true);
+
+    private Task SetTempAsync() => SendAsync("Set temperature setpoint",
+        [new TagWrite("T1_Temp_Setpoint", _setpoint.ToString(CultureInfo.InvariantCulture))], momentary: false);
+
+    private async Task SendAsync(string label, IReadOnlyList<TagWrite> writes, bool momentary)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var user = AuthState is null ? "unknown" : (await AuthState).User.Identity?.Name ?? "unknown";
+            var result = await Commands.SendAsync(writes, user, momentary);
+            if (result is null)
+            {
+                _ok = false;
+                _message = $"{label}: no response from the active collector.";
+            }
+            else
+            {
+                _ok = result.Ok;
+                _message = result.Ok ? $"{label}: OK." : $"{label}: {result.Status}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _ok = false;
+            _message = $"{label}: {ex.Message}";
+        }
+        finally { _busy = false; }
+    }
+}

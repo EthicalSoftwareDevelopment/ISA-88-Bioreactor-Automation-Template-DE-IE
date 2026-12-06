@@ -11,17 +11,19 @@ public sealed class Runner
     private readonly ILiveStateStore _live;
     private readonly ILeaderElection _leader;
     private readonly IActivationGate _gate;
+    private readonly ICommandSink _commands;
     private readonly RedisOptions _redis;
     private readonly ILogger<Runner> _log;
     private bool _started;
 
-    public Runner(IBioreactorClient client, IHistorian store, ILiveStateStore live, ILeaderElection leader, IActivationGate gate, RedisOptions redis, ILogger<Runner> log)
+    public Runner(IBioreactorClient client, IHistorian store, ILiveStateStore live, ILeaderElection leader, IActivationGate gate, ICommandSink commands, RedisOptions redis, ILogger<Runner> log)
     {
         _client = client;
         _store = store;
         _live = live;
         _leader = leader;
         _gate = gate;
+        _commands = commands;
         _redis = redis;
         _log = log;
     }
@@ -30,6 +32,7 @@ public sealed class Runner
     {
         _store.Start();
         _live.Start();
+        _commands.Start();
 
         if (!_redis.Enabled)
         {
@@ -56,6 +59,7 @@ public sealed class Runner
         await _store.DisposeAsync().ConfigureAwait(false);
         await _live.DisposeAsync().ConfigureAwait(false);
         await _leader.DisposeAsync().ConfigureAwait(false);
+        await _commands.DisposeAsync().ConfigureAwait(false);
         _log.LogInformation("Stopped cleanly.");
         return 0;
     }

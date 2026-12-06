@@ -21,6 +21,7 @@ redisOptions.SyncTimeout = 1000;
 var redis = await ConnectionMultiplexer.ConnectAsync(redisOptions);
 builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddSingleton<LiveStateService>();
+builder.Services.AddSingleton<CommandService>();
 builder.Services.AddHttpClient<QuestDbService>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // Authentication / authorization (H5, FR-HMI-05): cookie auth; pages require a user.

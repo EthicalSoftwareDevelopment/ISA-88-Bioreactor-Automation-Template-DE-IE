@@ -77,6 +77,10 @@ tr.stale td {
     text-align: right;
 }
 
+.control-card .card-body {
+    min-height: 9rem;
+}
+
 /* --- Login shell (no sidebar) --- */
 .login-shell {
     min-height: 100vh;
