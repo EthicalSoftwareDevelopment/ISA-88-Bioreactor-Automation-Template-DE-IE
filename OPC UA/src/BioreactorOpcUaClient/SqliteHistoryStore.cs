@@ -7,7 +7,7 @@ namespace BioreactorOpcUaClient;
 /// Batched, queue-backed SQLite persistence (WAL, UTC, retention, bounded queue).
 /// Implements FR-DB-01..10: writes are decoupled from OPC UA processing.
 /// </summary>
-public sealed class SqliteHistoryStore : IAsyncDisposable
+public sealed class SqliteHistoryStore : IHistorian
 {
     private readonly DatabaseOptions _options;
     private readonly ILogger<SqliteHistoryStore> _log;
@@ -27,8 +27,9 @@ public sealed class SqliteHistoryStore : IAsyncDisposable
         _log = log;
     }
 
-    /// <summary>A discrete alarm event (FR-DB-02 / FR-DB-09).</summary>
-    public readonly record struct AlarmRecord(DateTime TimestampUtc, int AlarmCode, string Message, bool Active, bool Latched);
+    public string Name => "SQLite";
+
+    public bool IsHealthy => true;
 
     public void Start()
     {

@@ -1,3 +1,5 @@
+using Bioreactor.Core;
+
 namespace BioreactorOpcUaClient;
 
 /// <summary>Root configuration model, bound from appsettings.json.</summary>
@@ -6,6 +8,8 @@ public sealed class AppConfig
     public OpcUaOptions OpcUa { get; set; } = new();
     public DatabaseOptions Database { get; set; } = new();
     public List<TagDefinition> Tags { get; set; } = new();
+    public HistorianOptions Historian { get; set; } = new();
+    public RedisOptions Redis { get; set; } = new();
 }
 
 /// <summary>OPC UA connection settings. Nothing environment-specific is hard-coded.</summary>
