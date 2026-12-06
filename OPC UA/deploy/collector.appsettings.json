@@ -38,6 +38,9 @@
     { "Name": "T1_Level_High",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Level_High",      "Writable": false, "Deadband": 0 },
     { "Name": "T1_Level_Low",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.T1_Level_Low",       "Writable": false, "Deadband": 0 },
     { "Name": "Plant_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Plant_Active",       "Writable": false, "Deadband": 0 },
+    { "Name": "Plant_Stopped",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Plant_Stopped",      "Writable": false, "Deadband": 0 },
+    { "Name": "Tank1_StartCycle",   "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Tank1_StartCycle",   "Writable": false, "Deadband": 0 },
+    { "Name": "Tank1_StartCIP",     "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.Tank1_StartCIP",     "Writable": false, "Deadband": 0 },
     { "Name": "Cycle_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Cycle_Active",       "Writable": false, "Deadband": 0 },
     { "Name": "Cycle_Complete",     "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Cycle_Complete",     "Writable": false, "Deadband": 0 },
     { "Name": "Fill_Complete",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Fill_Complete",      "Writable": false, "Deadband": 0 },
@@ -50,12 +53,17 @@
     { "Name": "Heater",             "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.TankCycle.Heater",             "Writable": false, "Deadband": 0 },
     { "Name": "CIP_Active",         "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.CIPCtrl.CIP_Active",           "Writable": false, "Deadband": 0 },
     { "Name": "CIP_Complete",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.CIPCtrl.CIP_Complete",         "Writable": false, "Deadband": 0 },
+    { "Name": "CIP_Alarm",          "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.CIPCtrl.CIP_Alarm",            "Writable": false, "Deadband": 0 },
     { "Name": "Utilities_OK",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.UtilityCtrl.Utilities_OK",     "Writable": false, "Deadband": 0 },
+    { "Name": "Steam_OK",           "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.UtilityCtrl.Steam_OK",         "Writable": false, "Deadband": 0 },
+    { "Name": "ChilledWater_OK",    "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.UtilityCtrl.ChilledWater_OK",  "Writable": false, "Deadband": 0 },
+    { "Name": "Air_OK",             "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.UtilityCtrl.Air_OK",           "Writable": false, "Deadband": 0 },
     { "Name": "Alarm_Active",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Active",       "Writable": false, "Deadband": 0 },
     { "Name": "Alarm_Code",         "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Code",         "Writable": false, "Deadband": 0 },
     { "Name": "Alarm_Message",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Message",      "Writable": false, "Deadband": 0 },
     { "Name": "Alarm_Latched",      "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.AlarmCtrl.Alarm_Latched",      "Writable": false, "Deadband": 0 },
-    { "Name": "Batch_Count",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.BatchCtrl.Batch_Count",        "Writable": false, "Deadband": 0 }
+    { "Name": "Batch_Count",        "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.BatchCtrl.Batch_Count",        "Writable": false, "Deadband": 0 },
+    { "Name": "Batch_Logged",       "NodeId": "ns=4;s=|var|CODESYS Control Win V3.Application.PLC_PRG.BatchCtrl.Batch_Logged",       "Writable": false, "Deadband": 0 }
   ],
   "Logging": {
     "LogLevel": { "Default": "Information" }
