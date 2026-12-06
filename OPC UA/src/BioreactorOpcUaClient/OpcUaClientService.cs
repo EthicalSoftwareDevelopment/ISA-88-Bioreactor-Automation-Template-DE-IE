@@ -10,7 +10,7 @@ namespace BioreactorOpcUaClient;
 /// subscribes for data changes, supports guarded writes, and reconnects
 /// automatically. Implements FR-CLI-01..13 (client core + resilience).
 /// </summary>
-public sealed class OpcUaClientService : IAsyncDisposable
+public sealed class OpcUaClientService : IBioreactorClient
 {
     private readonly AppConfig _cfg;
     private readonly SqliteHistoryStore _store;
@@ -44,9 +44,13 @@ public sealed class OpcUaClientService : IAsyncDisposable
         foreach (var t in cfg.Tags) _tagsByName[t.Name] = t;
     }
 
+    public string Mode => "CODESYS OPC UA";
+
+    public bool IsConnected => _session?.Connected ?? false;
+
     public bool NeedsReconnect => _reconnectRequired;
 
-    public async Task StartAsync()
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         _appConfig = BuildConfiguration();
 
@@ -311,7 +315,7 @@ public sealed class OpcUaClientService : IAsyncDisposable
         }
     }
 
-    public async Task ReconnectAsync()
+    public async Task ReconnectAsync(CancellationToken cancellationToken)
     {
         if (!await _reconnectGate.WaitAsync(0).ConfigureAwait(false)) return;
         try

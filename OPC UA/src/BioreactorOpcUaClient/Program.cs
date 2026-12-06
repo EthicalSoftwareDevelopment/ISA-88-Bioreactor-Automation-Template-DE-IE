@@ -1,5 +1,5 @@
-﻿// See https://aka.ms/new-console-template for more information
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace BioreactorOpcUaClient;
@@ -8,7 +8,16 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        using var loggerFactory = LoggerFactory.Create(builder =>
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+            .Build();
+
+        var appConfig = configuration.Get<AppConfig>() ?? new AppConfig();
+        Validate(appConfig);
+
+        var services = new ServiceCollection();
+        services.AddLogging(builder =>
         {
             builder.AddSimpleConsole(options =>
             {
@@ -18,48 +27,28 @@ internal static class Program
             builder.SetMinimumLevel(LogLevel.Information);
         });
 
-        var log = loggerFactory.CreateLogger("Startup");
+        // --- DI composition root: swap point between the real backend and the demo simulation ---
+        services.AddSingleton(appConfig);
+        services.AddSingleton(appConfig.Database);
+        services.AddSingleton<SqliteHistoryStore>();
+        services.AddSingleton<OpcUaClientService>();      // real CODESYS OPC UA source
+        services.AddSingleton<SimulatedClientService>();  // demo / simulation source
+        services.AddSingleton<IBioreactorClient, FallbackBioreactorClient>();
+        services.AddSingleton<Runner>();
+
+        await using var provider = services.BuildServiceProvider();
+        var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
         try
         {
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-                .Build();
-
-            var appConfig = configuration.Get<AppConfig>() ?? new AppConfig();
-            Validate(appConfig);
-
-            var store = new SqliteHistoryStore(appConfig.Database, loggerFactory.CreateLogger<SqliteHistoryStore>());
-            store.Start();
-
-            var client = new OpcUaClientService(appConfig, store, loggerFactory.CreateLogger<OpcUaClientService>());
-
-            using var cts = new CancellationTokenSource();
-            Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
-
-            await client.StartAsync().ConfigureAwait(false);
-            log.LogInformation("Client running. Press Ctrl+C to stop.");
-
-            while (!cts.IsCancellationRequested)
-            {
-                try { await Task.Delay(1000, cts.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException) { break; }
-
-                if (client.NeedsReconnect)
-                {
-                    await client.ReconnectAsync().ConfigureAwait(false);
-                }
-            }
-
-            await client.DisposeAsync().ConfigureAwait(false);
-            await store.DisposeAsync().ConfigureAwait(false);
-            log.LogInformation("Stopped cleanly.");
-            return 0;
+            return await provider.GetRequiredService<Runner>().RunAsync(cts.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            log.LogCritical(ex, "Fatal error.");
+            logger.LogCritical(ex, "Fatal error.");
             return 1;
         }
     }
@@ -72,10 +61,10 @@ internal static class Program
         if (config.Tags.Count == 0)
             throw new InvalidOperationException("No tags configured (Tags[] is empty).");
 
-        if (string.Equals(config.OpcUa.SecurityPolicy, "None", StringComparison.OrdinalIgnoreCase))
+        if (!config.OpcUa.DemoMode && string.Equals(config.OpcUa.SecurityPolicy, "None", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine(
-                "WARNING: SecurityPolicy=None — acceptable for LAB bring-up ONLY. " +
+                "WARNING: SecurityPolicy=None - acceptable for LAB bring-up ONLY. " +
                 "Use Basic256Sha256 + Sign/SignAndEncrypt in production (SEC-01).");
         }
     }

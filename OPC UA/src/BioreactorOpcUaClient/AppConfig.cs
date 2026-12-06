@@ -13,6 +13,12 @@ public sealed class OpcUaOptions
 {
     public string EndpointUrl { get; set; } = "opc.tcp://localhost:4840";
 
+    /// <summary>
+    /// Demo mode: run against simulated data instead of the CODESYS OPC UA backend.
+    /// Use when connecting to the CODESYS backend is unavailable (demo / offline).
+    /// </summary>
+    public bool DemoMode { get; set; }
+
     /// <summary>SecurityPolicy URI short name: None | Basic256Sha256 | Aes256_Sha256_RsaPss ...</summary>
     public string SecurityPolicy { get; set; } = "None";
 
