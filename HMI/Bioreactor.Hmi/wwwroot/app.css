@@ -49,3 +49,43 @@ h1:focus {
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }
+
+/* --- Status strip (top row) --- */
+.status-strip .badge {
+    font-weight: 500;
+}
+
+.status-strip .bi {
+    margin-right: 0.35rem;
+    font-size: 1rem;
+    vertical-align: -0.1em;
+}
+
+/* --- Live page --- */
+tr.stale td {
+    background-color: #fff3cd;
+}
+
+.tag-group h5 {
+    margin-top: 1.25rem;
+    border-bottom: 1px solid #e5e5e5;
+    padding-bottom: 0.25rem;
+}
+
+.num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: right;
+}
+
+/* --- Login shell (no sidebar) --- */
+.login-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #052767 0%, #3a0647 70%);
+}
+
+.login-card {
+    width: 22rem;
+}

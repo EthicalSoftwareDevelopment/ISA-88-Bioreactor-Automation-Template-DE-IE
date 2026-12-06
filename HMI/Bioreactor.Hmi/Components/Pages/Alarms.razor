@@ -6,22 +6,32 @@
 
 <h1>Alarms</h1>
 
-@if (_current is not null)
+@if (_current is { Active: true })
 {
-    <div class="card mb-3"><div class="card-body">
-        <h5 class="card-title">Current</h5>
-        <p class="mb-1">Active: <strong>@_current.Value.Active</strong> · Code: @_current.Value.Code · Latched: @_current.Value.Latched</p>
-        <p class="mb-0">@_current.Value.Message</p>
-    </div></div>
+    <div class="alert alert-danger" role="alert">
+        <strong>ALARM @_current.Value.Code</strong> — @_current.Value.Message
+        @if (_current.Value.Latched) { <span class="badge bg-dark ms-2">latched</span> }
+    </div>
+}
+else if (_current is not null)
+{
+    <div class="alert alert-success" role="status">No active alarms.</div>
+}
+else
+{
+    <div class="alert alert-secondary" role="status">Alarm state unknown — Redis not reachable.</div>
 }
 
 <h5>Recent (QuestDB)</h5>
 @if (_rows.Count > 0)
 {
-    <table class="table table-sm table-striped">
-        <thead><tr>@foreach (var c in _columns) { <th>@c</th> }</tr></thead>
-        <tbody>@foreach (var r in _rows) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }</tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped mb-0">
+            <caption class="visually-hidden">Recent alarms</caption>
+            <thead><tr>@foreach (var c in _columns) { <th>@c</th> }</tr></thead>
+            <tbody>@foreach (var r in _rows) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }</tbody>
+        </table>
+    </div>
 }
 else { <p class="text-muted">No recent alarms.</p> }
 

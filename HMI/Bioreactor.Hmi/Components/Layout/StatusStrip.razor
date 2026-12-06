@@ -1,0 +1,55 @@
+@inject LiveStateService State
+@implements IDisposable
+
+<span class="status-strip">
+    <AuthorizeView>
+        <Authorized>
+            <span class="text-muted me-3"><span class="bi bi-person-circle" aria-hidden="true"></span>@context.User.Identity?.Name</span>
+        </Authorized>
+    </AuthorizeView>
+
+    <span class="badge @CollectorCss" title="Collector leadership (Redis)">Collector: @CollectorText</span>
+    <span class="badge @DataCss ms-2" title="Age of the newest live sample">Data: @DataText</span>
+</span>
+
+@code {
+    private CancellationTokenSource? _cts;
+
+    protected override void OnInitialized()
+    {
+        _cts = new CancellationTokenSource();
+        _ = LoopAsync(_cts.Token);
+    }
+
+    private async Task LoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(ct)) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private string CollectorText => !State.RedisOk
+        ? "unknown"
+        : State.LeaderId is { Length: > 0 } id ? $"active {Short(id)}" : "no leader";
+
+    private string CollectorCss => !State.RedisOk ? "bg-secondary" : State.LeaderId is not null ? "bg-success" : "bg-danger";
+
+    private string DataText
+    {
+        get
+        {
+            if (State.LastUpdate is not { } ts) return "—";
+            var age = DateTime.UtcNow - ts;
+            return age.TotalSeconds < 1 ? "now" : $"{(int)age.TotalSeconds}s ago";
+        }
+    }
+
+    private string DataCss => State.LastUpdate is { } ts && (DateTime.UtcNow - ts).TotalSeconds <= 5 ? "bg-success" : "bg-warning text-dark";
+
+    private static string Short(string id) => id[..Math.Min(10, id.Length)];
+
+    public void Dispose() { _cts?.Cancel(); _cts?.Dispose(); }
+}

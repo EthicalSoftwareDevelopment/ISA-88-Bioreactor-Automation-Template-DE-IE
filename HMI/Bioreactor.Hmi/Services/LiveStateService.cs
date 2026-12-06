@@ -32,6 +32,12 @@ public sealed class LiveStateService : IAsyncDisposable
 
     public DateTime? LastUpdate => _snapshot.LastUpdate;
 
+    /// <summary>Id of the active collector (Redis leader key), or null when no leader is present.</summary>
+    public string? LeaderId => _snapshot.LeaderId;
+
+    /// <summary>False when the last Redis refresh failed.</summary>
+    public bool RedisOk => _snapshot.RedisOk;
+
     private async Task RefreshLoopAsync(CancellationToken ct)
     {
         try
@@ -74,9 +80,15 @@ public sealed class LiveStateService : IAsyncDisposable
             var ts = await db.StringGetAsync(RedisKeys.LiveTimestamp);
             DateTime? last = ts.HasValue && DateTime.TryParse(ts!, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t2) ? t2 : null;
 
-            _snapshot = new Snapshot(tags, alarm, last);
+            var leader = await db.StringGetAsync(RedisKeys.LeaderKey);
+
+            _snapshot = new Snapshot(tags, alarm, last, leader.HasValue ? leader.ToString() : null, true);
         }
-        catch (Exception ex) { _log.LogDebug(ex, "Live state refresh failed (Redis unavailable?)."); }
+        catch (Exception ex)
+        {
+            _log.LogDebug(ex, "Live state refresh failed (Redis unavailable?).");
+            _snapshot = _snapshot with { RedisOk = false };
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -86,9 +98,9 @@ public sealed class LiveStateService : IAsyncDisposable
         _cts.Dispose();
     }
 
-    private sealed record Snapshot(IReadOnlyList<LiveValue> Tags, AlarmState? Alarm, DateTime? LastUpdate)
+    private sealed record Snapshot(IReadOnlyList<LiveValue> Tags, AlarmState? Alarm, DateTime? LastUpdate, string? LeaderId, bool RedisOk)
     {
-        public static readonly Snapshot Empty = new(Array.Empty<LiveValue>(), null, null);
+        public static readonly Snapshot Empty = new(Array.Empty<LiveValue>(), null, null, null, false);
     }
 }
 
