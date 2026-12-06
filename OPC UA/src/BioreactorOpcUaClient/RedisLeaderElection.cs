@@ -33,12 +33,12 @@ public sealed class RedisLeaderElection : ILeaderElection, IAsyncDisposable
 
             if (_isLeader)
             {
-                var current = await db.StringGetAsync(RedisKeys.LeaderKey).ConfigureAwait(false);
-                if (current == _id)
-                {
-                    await db.KeyExpireAsync(RedisKeys.LeaderKey, lease).ConfigureAwait(false);
-                    return true;
-                }
+                // Atomic renew: expire ONLY if we still own the key (avoids a GET->EXPIRE race).
+                var renewed = (long)await db.ScriptEvaluateAsync(
+                    "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end",
+                    new RedisKey[] { RedisKeys.LeaderKey },
+                    new RedisValue[] { _id, (long)lease.TotalMilliseconds }).ConfigureAwait(false);
+                if (renewed == 1) return true;
                 _isLeader = false;   // lost the lease
             }
 

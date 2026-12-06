@@ -10,8 +10,10 @@ public sealed class RedisLiveStateStore : ILiveStateStore, IAsyncDisposable
 {
     private readonly RedisOptions _opts;
     private readonly ILogger<RedisLiveStateStore> _log;
-    private readonly Channel<Action<IDatabase>> _ops = Channel.CreateBounded<Action<IDatabase>>(
+    private readonly Channel<LiveTag> _tags = Channel.CreateBounded<LiveTag>(
         new BoundedChannelOptions(20_000) { FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Channel<AlarmState> _alarms = Channel.CreateBounded<AlarmState>(
+        new BoundedChannelOptions(1_000) { FullMode = BoundedChannelFullMode.DropOldest });
     private ConnectionMultiplexer? _mux;
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -33,20 +35,16 @@ public sealed class RedisLiveStateStore : ILiveStateStore, IAsyncDisposable
     public void Publish(LiveTag tag)
     {
         if (!_opts.Enabled) return;
-        var payload = $"{tag.Value}|{tag.Quality}|{tag.TimestampUtc:O}";
-        _ops.Writer.TryWrite(db => db.HashSet(RedisKeys.LiveHash, tag.Name, payload));
-        _ops.Writer.TryWrite(db => db.StringSet(RedisKeys.LiveTimestamp, DateTime.UtcNow.ToString("O")));
+        _tags.Writer.TryWrite(tag);
     }
 
     public void PublishAlarm(AlarmState a)
     {
         if (!_opts.Enabled) return;
-        _ops.Writer.TryWrite(db => db.HashSet(RedisKeys.AlarmsHash, new HashEntry[]
-        {
-            new("Code", a.Code), new("Message", a.Message),
-            new("Active", a.Active ? 1 : 0), new("Latched", a.Latched ? 1 : 0)
-        }));
+        _alarms.Writer.TryWrite(a);
     }
+
+    private static string Json(LiveTag t) => System.Text.Json.JsonSerializer.Serialize(t);
 
     private async Task LoopAsync(CancellationToken ct)
     {
@@ -68,10 +66,33 @@ public sealed class RedisLiveStateStore : ILiveStateStore, IAsyncDisposable
             }
 
             var db = _mux.GetDatabase();
-            while (_ops.Reader.TryRead(out var op))
+
+            // Coalesce all pending tags into ONE HSET + ONE timestamp SET per cycle (M1).
+            var entries = new Dictionary<string, HashEntry>();
+            while (_tags.Reader.TryRead(out var tag)) entries[tag.Name] = new HashEntry(tag.Name, Json(tag));
+            var alarms = new List<AlarmState>();
+            while (_alarms.Reader.TryRead(out var a)) alarms.Add(a);
+
+            try
             {
-                try { op(db); if (_down) { _log.LogInformation("Redis live state recovered."); _down = false; } }
-                catch (Exception ex) { if (!_down) { _log.LogWarning(ex, "Redis publish failed."); _down = true; } break; }
+                if (entries.Count > 0)
+                {
+                    await db.HashSetAsync(RedisKeys.LiveHash, entries.Values.ToArray()).ConfigureAwait(false);
+                    await db.StringSetAsync(RedisKeys.LiveTimestamp, DateTime.UtcNow.ToString("O")).ConfigureAwait(false);
+                }
+                foreach (var a in alarms)
+                {
+                    await db.HashSetAsync(RedisKeys.AlarmsHash, new HashEntry[]
+                    {
+                        new("Code", a.Code), new("Message", a.Message),
+                        new("Active", a.Active ? 1 : 0), new("Latched", a.Latched ? 1 : 0)
+                    }).ConfigureAwait(false);
+                }
+                if (_down) { _log.LogInformation("Redis live state recovered."); _down = false; }
+            }
+            catch (Exception ex)
+            {
+                if (!_down) { _log.LogWarning(ex, "Redis publish failed."); _down = true; }
             }
 
             try { await Task.Delay(250, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }

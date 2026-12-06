@@ -16,6 +16,8 @@ public sealed class OpcUaClientService : IBioreactorClient
     private readonly AppConfig _cfg;
     private readonly IHistorian _store;
     private readonly ILiveStateStore _live;
+    private readonly IActivationGate _gate;
+    private readonly object _valueLock = new();
     private readonly ILogger<OpcUaClientService> _log;
 
     private ApplicationInstance? _application;
@@ -38,11 +40,12 @@ public sealed class OpcUaClientService : IBioreactorClient
     private bool _haveAlarmState;
     private bool _wasAlarmActive;
 
-    public OpcUaClientService(AppConfig cfg, IHistorian store, ILiveStateStore live, ILogger<OpcUaClientService> log)
+    public OpcUaClientService(AppConfig cfg, IHistorian store, ILiveStateStore live, IActivationGate gate, ILogger<OpcUaClientService> log)
     {
         _cfg = cfg;
         _store = store;
         _live = live;
+        _gate = gate;
         _log = log;
         foreach (var t in cfg.Tags) _tagsByName[t.Name] = t;
     }
@@ -187,8 +190,6 @@ public sealed class OpcUaClientService : IBioreactorClient
         {
             DisplayName = "BioreactorSubscription",
             PublishingInterval = _cfg.OpcUa.PublishingIntervalMs,
-            KeepAliveCount = 0,
-            LifetimeCount = 0,
             MaxNotificationsPerPublish = 0,
             PublishingEnabled = true,
             TimestampsToReturn = TimestampsToReturn.Both
@@ -242,13 +243,18 @@ public sealed class OpcUaClientService : IBioreactorClient
         var quality = StatusCode.IsGood(dv.StatusCode) ? "Good" : dv.StatusCode.ToString();
         var timestamp = dv.SourceTimestamp != DateTime.MinValue ? dv.SourceTimestamp.ToUniversalTime() : DateTime.UtcNow;
 
+        if (!_gate.IsActive) return;   // standby: no historian/live writes (FR-HA-06)
+
         // Deadband / change-only filter (FR-DB-06)
-        if (tag.Deadband > 0 && _lastValue.TryGetValue(tag.Name, out var prev)
-            && TryToDouble(prev, out var pd) && TryToDouble(raw, out var cd) && Math.Abs(cd - pd) < tag.Deadband)
+        lock (_valueLock)
         {
-            return;
+            if (tag.Deadband > 0 && _lastValue.TryGetValue(tag.Name, out var prev)
+                && TryToDouble(prev, out var pd) && TryToDouble(raw, out var cd) && Math.Abs(cd - pd) < tag.Deadband)
+            {
+                return;
+            }
+            _lastValue[tag.Name] = raw;
         }
-        _lastValue[tag.Name] = raw;
 
         var formatted = FormatValue(raw);
         _store.Enqueue(new TagSample(tag.Name, formatted, quality, timestamp));
@@ -293,6 +299,7 @@ public sealed class OpcUaClientService : IBioreactorClient
     /// <summary>Write a tag, enforcing the write whitelist (FR-CLI-07 / FR-CLI-13).</summary>
     public StatusCode Write(string tagName, object value)
     {
+        if (!_gate.IsActive) throw new InvalidOperationException("Not the active collector; writes are disabled (FR-HA-06).");
         if (_session is null) throw new InvalidOperationException("Not connected.");
         if (!_tagsByName.TryGetValue(tagName, out var tag)) throw new InvalidOperationException($"Unknown tag '{tagName}'.");
         if (!tag.Writable) throw new InvalidOperationException($"Tag '{tagName}' is not writable (write whitelist).");
@@ -327,11 +334,12 @@ public sealed class OpcUaClientService : IBioreactorClient
         try
         {
             CloseSession();
-            for (var attempt = 1; attempt <= 10 && !_shutdown; attempt++)
+            for (var attempt = 1; attempt <= 10 && !_shutdown && !cancellationToken.IsCancellationRequested; attempt++)
             {
                 var delaySeconds = Math.Min(30, Math.Pow(2, attempt));
                 _log.LogInformation("Reconnect attempt {Attempt} in {Delay}s...", attempt, delaySeconds);
-                await Task.Delay(TimeSpan.FromSeconds(delaySeconds)).ConfigureAwait(false);
+                try { await Task.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
                 try
                 {
                     await ConnectAsync().ConfigureAwait(false);

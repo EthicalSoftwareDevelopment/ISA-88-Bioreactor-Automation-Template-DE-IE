@@ -1,0 +1,25 @@
+@page "/login"
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+<PageTitle>Login</PageTitle>
+
+<div style="max-width: 320px; margin: 10vh auto;">
+    <h1>Bioreactor HMI</h1>
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger py-2">Invalid credentials.</div>
+    }
+    <form method="post" action="/login">
+        <div class="mb-2">
+            <input class="form-control" name="username" placeholder="Username" autocomplete="username" />
+        </div>
+        <div class="mb-2">
+            <input class="form-control" type="password" name="password" placeholder="Password" autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+    </form>
+</div>
+
+@code {
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+}

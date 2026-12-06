@@ -27,6 +27,7 @@ services:
       - "host.docker.internal:host-gateway"   # reach a CODESYS server on the host
     volumes:
       - ./collector.appsettings.json:/app/appsettings.json:ro
+      - collector-spill:/app/spill   # durable store-and-forward spill (FR-HIST-04)
     # Run two instances (active/standby) — leadership via Redis:
     #   docker compose up --scale collector=2
     deploy:
@@ -42,6 +43,9 @@ services:
       - questdb
     environment:
       - ASPNETCORE_HTTP_PORTS=8080
+      # HMI login (CHANGE ME in production; inject secrets via env, not the image) — FR-HMI-05
+      - Auth__Username=operator
+      - Auth__Password=operator
     volumes:
       - ./hmi.appsettings.json:/app/appsettings.json:ro
     deploy:
@@ -79,3 +83,4 @@ services:
 
 volumes:
   questdb-data:
+  collector-spill:

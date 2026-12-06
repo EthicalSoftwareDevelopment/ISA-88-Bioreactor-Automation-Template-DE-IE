@@ -10,15 +10,18 @@ public sealed class Runner
     private readonly IHistorian _store;
     private readonly ILiveStateStore _live;
     private readonly ILeaderElection _leader;
+    private readonly IActivationGate _gate;
     private readonly RedisOptions _redis;
     private readonly ILogger<Runner> _log;
+    private bool _started;
 
-    public Runner(IBioreactorClient client, IHistorian store, ILiveStateStore live, ILeaderElection leader, RedisOptions redis, ILogger<Runner> log)
+    public Runner(IBioreactorClient client, IHistorian store, ILiveStateStore live, ILeaderElection leader, IActivationGate gate, RedisOptions redis, ILogger<Runner> log)
     {
         _client = client;
         _store = store;
         _live = live;
         _leader = leader;
+        _gate = gate;
         _redis = redis;
         _log = log;
     }
@@ -28,36 +31,24 @@ public sealed class Runner
         _store.Start();
         _live.Start();
 
-        var leader = !_redis.Enabled;
-        if (!_redis.Enabled) _log.LogWarning("Redis disabled: running as a single active collector.");
-
-        while (!cancellationToken.IsCancellationRequested && !leader)
+        if (!_redis.Enabled)
         {
-            leader = await _leader.TryAcquireAsync(cancellationToken).ConfigureAwait(false);
-            if (!leader)
-            {
-                _log.LogInformation("Standby: waiting for leadership...");
-                try { await Task.Delay(TimeSpan.FromSeconds(Math.Max(1, _redis.LeaderLeaseSeconds)), cancellationToken).ConfigureAwait(false); }
-                catch (OperationCanceledException) { break; }
-            }
+            _log.LogWarning("Redis disabled: running as a single active collector.");
+            _gate.SetActive(true);
+            await ActivateAsync(cancellationToken).ConfigureAwait(false);
+            await RunWhileLeaderAsync(_ => Task.FromResult(true), cancellationToken).ConfigureAwait(false);
         }
-
-        if (!cancellationToken.IsCancellationRequested)
+        else
         {
-            await _client.StartAsync(cancellationToken).ConfigureAwait(false);
-            _log.LogInformation("Active collector: running in {Mode} mode. Press Ctrl+C to stop.", _client.Mode);
-        }
-
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            try { await Task.Delay(1000, cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) { break; }
-
-            if (_client.NeedsReconnect) await _client.ReconnectAsync(cancellationToken).ConfigureAwait(false);
-
-            if (_redis.Enabled && !await _leader.TryAcquireAsync(cancellationToken).ConfigureAwait(false))
+            while (!cancellationToken.IsCancellationRequested)
             {
-                _log.LogWarning("Lost leadership (another collector is active).");
+                if (!await AcquireLeadershipAsync(cancellationToken).ConfigureAwait(false)) break;
+                _gate.SetActive(true);
+                await ActivateAsync(cancellationToken).ConfigureAwait(false);
+                await RunWhileLeaderAsync(_leader.TryAcquireAsync, cancellationToken).ConfigureAwait(false);
+                if (cancellationToken.IsCancellationRequested) break;
+                _gate.SetActive(false);
+                _log.LogWarning("Lost leadership: switched to STANDBY (writes gated).");
             }
         }
 
@@ -67,5 +58,42 @@ public sealed class Runner
         await _leader.DisposeAsync().ConfigureAwait(false);
         _log.LogInformation("Stopped cleanly.");
         return 0;
+    }
+
+    private async Task ActivateAsync(CancellationToken cancellationToken)
+    {
+        if (_started)
+        {
+            _log.LogInformation("Active collector: resumed as leader ({Mode}).", _client.Mode);
+            return;
+        }
+        await _client.StartAsync(cancellationToken).ConfigureAwait(false);
+        _started = true;
+        _log.LogInformation("Active collector: started in {Mode} mode. Press Ctrl+C to stop.", _client.Mode);
+    }
+
+    private async Task<bool> AcquireLeadershipAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            if (await _leader.TryAcquireAsync(cancellationToken).ConfigureAwait(false)) return true;
+            _log.LogInformation("Standby: waiting for leadership...");
+            try { await Task.Delay(TimeSpan.FromSeconds(Math.Max(1, _redis.LeaderLeaseSeconds)), cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return false; }
+        }
+        return false;
+    }
+
+    private async Task RunWhileLeaderAsync(Func<CancellationToken, Task<bool>> renew, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try { await Task.Delay(1000, cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+
+            if (_client.NeedsReconnect) await _client.ReconnectAsync(cancellationToken).ConfigureAwait(false);
+
+            if (_redis.Enabled && !await renew(cancellationToken).ConfigureAwait(false)) return;
+        }
     }
 }

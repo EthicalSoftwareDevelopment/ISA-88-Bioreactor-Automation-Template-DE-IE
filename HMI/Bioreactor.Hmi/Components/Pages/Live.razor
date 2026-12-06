@@ -1,14 +1,15 @@
 @page "/"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @implements IDisposable
 @inject LiveStateService State
 <PageTitle>Live</PageTitle>
 
 <h1>Bioreactor — Live</h1>
 <p class="text-muted">
-    Last update: @(_lastUpdate?.ToLocalTime().ToString("HH:mm:ss.fff") ?? "—") · @_tags.Count tag(s) · source: Redis
+    Last update: @(State.LastUpdate?.ToLocalTime().ToString("HH:mm:ss.fff") ?? "—") · @State.Tags.Count tag(s) · source: Redis
 </p>
 
-@if (_tags.Count == 0)
+@if (State.Tags.Count == 0)
 {
     <div class="alert alert-warning">No live data. Is the collector running and Redis reachable?</div>
 }
@@ -17,7 +18,7 @@ else
     <table class="table table-sm table-striped">
         <thead><tr><th>Tag</th><th>Value</th><th>Quality</th><th>Updated</th></tr></thead>
         <tbody>
-        @foreach (var t in _tags.OrderBy(x => x.Name))
+        @foreach (var t in State.Tags.OrderBy(x => x.Name))
         {
             <tr>
                 <td>@t.Name</td>
@@ -31,13 +32,10 @@ else
 }
 
 @code {
-    private IReadOnlyList<LiveValue> _tags = Array.Empty<LiveValue>();
-    private DateTime? _lastUpdate;
     private CancellationTokenSource? _cts;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        await Refresh();
         _cts = new CancellationTokenSource();
         _ = LoopAsync(_cts.Token);
     }
@@ -49,22 +47,12 @@ else
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
             while (await timer.WaitForNextTickAsync(ct))
             {
-                await Refresh();
-                await InvokeAsync(StateHasChanged);
+                await InvokeAsync(StateHasChanged);   // re-render from the shared cache
             }
         }
         catch (OperationCanceledException) { }
     }
 
-    private async Task Refresh()
-    {
-        try
-        {
-            _tags = await State.GetTagsAsync();
-            _lastUpdate = await State.GetLastUpdateAsync();
-        }
-        catch { /* Redis unavailable; keep last snapshot */ }
-    }
-
     public void Dispose() { _cts?.Cancel(); _cts?.Dispose(); }
 }
+

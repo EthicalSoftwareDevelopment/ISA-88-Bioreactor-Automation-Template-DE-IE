@@ -20,7 +20,8 @@
   "Historian": {
     "Type": "questdb",
     "QuestDbUrl": "http://questdb:9000",
-    "BufferCapacity": 100000
+    "BufferCapacity": 100000,
+    "SpillPath": "/app/spill/historian-spill.db"
   },
   "Redis": {
     "Enabled": true,

@@ -5,5 +5,8 @@
   <Folder Name="/shared/">
     <Project Path="../Bioreactor.Core/Bioreactor.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BioreactorOpcUaClient.Tests/BioreactorOpcUaClient.Tests.csproj" />
+  </Folder>
 </Solution>
 

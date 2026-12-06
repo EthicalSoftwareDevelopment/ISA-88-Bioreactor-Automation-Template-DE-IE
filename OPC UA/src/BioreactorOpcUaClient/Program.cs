@@ -12,6 +12,7 @@ internal static class Program
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+            .AddEnvironmentVariables()
             .Build();
 
         var appConfig = configuration.Get<AppConfig>() ?? new AppConfig();
@@ -33,6 +34,7 @@ internal static class Program
         services.AddSingleton(appConfig.Database);
         services.AddSingleton(appConfig.Historian);
         services.AddSingleton(appConfig.Redis);
+        services.AddSingleton<IActivationGate, ActivationGate>();
 
         // Historian: SQLite (dev) or QuestDB (prod), wrapped in a store-and-forward buffer.
         services.AddSingleton<SqliteHistoryStore>();

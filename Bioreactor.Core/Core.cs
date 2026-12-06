@@ -30,6 +30,21 @@ public interface ILeaderElection : IAsyncDisposable
     Task<bool> TryAcquireAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Whether this collector is the active leader (gates all writes; FR-HA-06).</summary>
+public interface IActivationGate
+{
+    bool IsActive { get; }
+    void SetActive(bool active);
+}
+
+/// <summary>Process-local activation flag shared by the collector and its clients.</summary>
+public sealed class ActivationGate : IActivationGate
+{
+    private volatile bool _active;
+    public bool IsActive => _active;
+    public void SetActive(bool active) => _active = active;
+}
+
 /// <summary>Redis connection + leader-lease settings.</summary>
 public sealed class RedisOptions
 {
@@ -47,6 +62,9 @@ public sealed class HistorianOptions
     /// <summary>QuestDB base URL (ILP over HTTP <c>POST /write</c>, SQL <c>GET /exec</c>).</summary>
     public string QuestDbUrl { get; set; } = "http://localhost:9000";
 
-    /// <summary>Store-and-forward buffer capacity (samples) when the historian is down.</summary>
+    /// <summary>Store-and-forward buffer capacity (rows) when the historian is down.</summary>
     public int BufferCapacity { get; set; } = 100000;
+
+    /// <summary>Local SQLite file used to spill samples while the historian is down (FR-HIST-04).</summary>
+    public string SpillPath { get; set; } = "spill/historian-spill.db";
 }

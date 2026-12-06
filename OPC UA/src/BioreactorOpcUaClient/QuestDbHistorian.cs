@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Channels;
@@ -26,6 +27,7 @@ public sealed class QuestDbHistorian : IHistorian
         _opts = opts;
         _log = log;
         if (!_opts.QuestDbUrl.EndsWith('/')) _opts.QuestDbUrl += "/";
+        _http.Timeout = TimeSpan.FromSeconds(5);
     }
 
     public string Name => "QuestDB";
@@ -42,14 +44,20 @@ public sealed class QuestDbHistorian : IHistorian
     public void Enqueue(TagSample s)
     {
         var ns = (s.TimestampUtc - DateTime.UnixEpoch).Ticks * 100;
-        _lines.Writer.TryWrite($"TagHistory,tag={Esc(s.TagName)} value=\"{Esc(s.Value)}\",quality=\"{Esc(s.Quality)}\" {ns}");
+        var fields = new StringBuilder();
+        fields.Append($"value_text=\"{EscField(s.Value)}\"");
+        if (double.TryParse(s.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+            fields.Append($",value_num={d.ToString(CultureInfo.InvariantCulture)}");
+        else if (bool.TryParse(s.Value, out var b))
+            fields.Append($",value_bool={(b ? "true" : "false")}");
+        _lines.Writer.TryWrite($"TagHistory,tag={EscTag(s.TagName)} {fields},quality=\"{EscField(s.Quality)}\" {ns}");
     }
 
     public void EnqueueAlarm(AlarmRecord a)
     {
         var ns = (a.TimestampUtc - DateTime.UnixEpoch).Ticks * 100;
         _lines.Writer.TryWrite(
-            $"Alarms message=\"{Esc(a.Message)}\",code={a.AlarmCode}i,active={(a.Active ? "true" : "false")},latched={(a.Latched ? "true" : "false")} {ns}");
+            $"Alarms message=\"{EscField(a.Message)}\",code={a.AlarmCode}i,active={(a.Active ? "true" : "false")},latched={(a.Latched ? "true" : "false")} {ns}");
     }
 
     private async Task LoopAsync(CancellationToken ct)
@@ -81,25 +89,18 @@ public sealed class QuestDbHistorian : IHistorian
             else
             {
                 _healthy = false;
-                _log.LogWarning("QuestDB write returned {Code}; buffering.", (int)resp.StatusCode);
-                Requeue(body);
+                _log.LogWarning("QuestDB write returned {Code}; dropping {Len}-char batch (store-and-forward buffering resumes).", (int)resp.StatusCode, body.Length);
             }
         }
         catch (Exception ex)
         {
             _healthy = false;
-            _log.LogWarning(ex, "QuestDB write failed; buffering.");
-            Requeue(body);
+            _log.LogWarning(ex, "QuestDB write failed; store-and-forward buffering resumes.");
         }
     }
 
-    private void Requeue(string body)
-    {
-        foreach (var line in body.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            _lines.Writer.TryWrite(line);   // bounded -> drop-oldest
-    }
-
-    private static string Esc(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace(" ", "\\ ").Replace(",", "\\,").Replace("=", "\\=");
+    private static string EscTag(string s) => s.Replace("\\", "\\\\").Replace(" ", "\\ ").Replace(",", "\\,").Replace("=", "\\=");
+    private static string EscField(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     public async ValueTask DisposeAsync()
     {

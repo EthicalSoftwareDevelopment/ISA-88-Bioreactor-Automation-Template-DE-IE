@@ -14,6 +14,7 @@ public sealed class SimulatedClientService : IBioreactorClient
     private readonly AppConfig _cfg;
     private readonly IHistorian _store;
     private readonly ILiveStateStore _live;
+    private readonly IActivationGate _gate;
     private readonly ILogger<SimulatedClientService> _log;
     private readonly Dictionary<string, TagDefinition> _tagsByName = new();
     private readonly PlcSimulator _sim = new();
@@ -21,11 +22,12 @@ public sealed class SimulatedClientService : IBioreactorClient
     private Task? _loop;
     private int _scan;
 
-    public SimulatedClientService(AppConfig cfg, IHistorian store, ILiveStateStore live, ILogger<SimulatedClientService> log)
+    public SimulatedClientService(AppConfig cfg, IHistorian store, ILiveStateStore live, IActivationGate gate, ILogger<SimulatedClientService> log)
     {
         _cfg = cfg;
         _store = store;
         _live = live;
+        _gate = gate;
         _log = log;
         foreach (var t in cfg.Tags) _tagsByName[t.Name] = t;
     }
@@ -65,6 +67,8 @@ public sealed class SimulatedClientService : IBioreactorClient
         {
             try { await Task.Delay(interval, ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
+
+            if (!_gate.IsActive) continue;   // standby: no historian/live writes (FR-HA-06)
 
             try
             {
