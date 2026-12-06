@@ -1,0 +1,7 @@
+apiVersion: 1
+datasources:
+  - name: QuestDB
+    type: questdb-questdb-datasource
+    access: proxy
+    url: http://questdb:9000
+    isDefault: true
