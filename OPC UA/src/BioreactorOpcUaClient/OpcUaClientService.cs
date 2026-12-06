@@ -1,3 +1,4 @@
+using Bioreactor.Core;
 using Microsoft.Extensions.Logging;
 using Opc.Ua;
 using Opc.Ua.Client;
@@ -13,7 +14,8 @@ namespace BioreactorOpcUaClient;
 public sealed class OpcUaClientService : IBioreactorClient
 {
     private readonly AppConfig _cfg;
-    private readonly SqliteHistoryStore _store;
+    private readonly IHistorian _store;
+    private readonly ILiveStateStore _live;
     private readonly ILogger<OpcUaClientService> _log;
 
     private ApplicationInstance? _application;
@@ -36,10 +38,11 @@ public sealed class OpcUaClientService : IBioreactorClient
     private bool _haveAlarmState;
     private bool _wasAlarmActive;
 
-    public OpcUaClientService(AppConfig cfg, SqliteHistoryStore store, ILogger<OpcUaClientService> log)
+    public OpcUaClientService(AppConfig cfg, IHistorian store, ILiveStateStore live, ILogger<OpcUaClientService> log)
     {
         _cfg = cfg;
         _store = store;
+        _live = live;
         _log = log;
         foreach (var t in cfg.Tags) _tagsByName[t.Name] = t;
     }
@@ -247,7 +250,9 @@ public sealed class OpcUaClientService : IBioreactorClient
         }
         _lastValue[tag.Name] = raw;
 
-        _store.Enqueue(new TagSample(tag.Name, FormatValue(raw), quality, timestamp));
+        var formatted = FormatValue(raw);
+        _store.Enqueue(new TagSample(tag.Name, formatted, quality, timestamp));
+        _live.Publish(new LiveTag(tag.Name, formatted, quality, timestamp));
 
         if (tag.Name.StartsWith("Alarm_", StringComparison.Ordinal))
         {
@@ -266,8 +271,9 @@ public sealed class OpcUaClientService : IBioreactorClient
                 var active = raw is bool a && a;
                 if (!_haveAlarmState || active != _wasAlarmActive)
                 {
-                    _store.EnqueueAlarm(new SqliteHistoryStore.AlarmRecord(
+                    _store.EnqueueAlarm(new AlarmRecord(
                         timestamp, _lastAlarmCode, _lastAlarmMessage, active, _lastAlarmLatched));
+                    _live.PublishAlarm(new AlarmState(_lastAlarmCode, _lastAlarmMessage, active, _lastAlarmLatched));
                     _wasAlarmActive = active;
                     _haveAlarmState = true;
                     _log.LogInformation("Alarm state change: active={Active} code={Code} '{Message}'.", active, _lastAlarmCode, _lastAlarmMessage);

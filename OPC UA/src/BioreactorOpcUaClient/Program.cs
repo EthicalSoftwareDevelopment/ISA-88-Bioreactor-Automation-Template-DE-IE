@@ -1,3 +1,4 @@
+using Bioreactor.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -30,7 +31,23 @@ internal static class Program
         // --- DI composition root: swap point between the real backend and the demo simulation ---
         services.AddSingleton(appConfig);
         services.AddSingleton(appConfig.Database);
+        services.AddSingleton(appConfig.Historian);
+        services.AddSingleton(appConfig.Redis);
+
+        // Historian: SQLite (dev) or QuestDB (prod), wrapped in a store-and-forward buffer.
         services.AddSingleton<SqliteHistoryStore>();
+        services.AddSingleton<QuestDbHistorian>();
+        services.AddSingleton<IHistorian>(sp =>
+        {
+            var h = appConfig.Historian;
+            IHistorian primary = h.Type.Equals("questdb", StringComparison.OrdinalIgnoreCase)
+                ? sp.GetRequiredService<QuestDbHistorian>()
+                : sp.GetRequiredService<SqliteHistoryStore>();
+            return new BufferedHistorian(primary, h, sp.GetRequiredService<ILogger<BufferedHistorian>>());
+        });
+
+        services.AddSingleton<ILiveStateStore, RedisLiveStateStore>();   // Redis shared state
+        services.AddSingleton<ILeaderElection, RedisLeaderElection>();   // active/standby collectors
         services.AddSingleton<OpcUaClientService>();      // real CODESYS OPC UA source
         services.AddSingleton<SimulatedClientService>();  // demo / simulation source
         services.AddSingleton<IBioreactorClient, FallbackBioreactorClient>();

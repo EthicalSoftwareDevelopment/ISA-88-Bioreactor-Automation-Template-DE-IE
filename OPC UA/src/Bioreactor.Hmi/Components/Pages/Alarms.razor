@@ -1,0 +1,44 @@
+@page "/alarms"
+@inject LiveStateService Live
+@inject QuestDbService QuestDb
+<PageTitle>Alarms</PageTitle>
+
+<h1>Alarms</h1>
+
+@if (_current is not null)
+{
+    <div class="card mb-3"><div class="card-body">
+        <h5 class="card-title">Current</h5>
+        <p class="mb-1">Active: <strong>@_current.Value.Active</strong> · Code: @_current.Value.Code · Latched: @_current.Value.Latched</p>
+        <p class="mb-0">@_current.Value.Message</p>
+    </div></div>
+}
+
+<h5>Recent (QuestDB)</h5>
+@if (_rows.Count > 0)
+{
+    <table class="table table-sm table-striped">
+        <thead><tr>@foreach (var c in _columns) { <th>@c</th> }</tr></thead>
+        <tbody>@foreach (var r in _rows) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }</tbody>
+    </table>
+}
+else { <p class="text-muted">No recent alarms.</p> }
+
+@code {
+    private AlarmState? _current;
+    private List<string> _columns = new();
+    private List<List<string>> _rows = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _current = await Live.GetAlarmAsync(); } catch { }
+        try
+        {
+            var json = await QuestDb.QueryAsync("SELECT timestamp, code, message, active, latched FROM Alarms ORDER BY timestamp DESC LIMIT 50");
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            _columns = doc.RootElement.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString() ?? string.Empty).ToList();
+            _rows = doc.RootElement.GetProperty("dataset").EnumerateArray().Select(r => r.EnumerateArray().Select(v => v.ToString()).ToList()).ToList();
+        }
+        catch { }
+    }
+}

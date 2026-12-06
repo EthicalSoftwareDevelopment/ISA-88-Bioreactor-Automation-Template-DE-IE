@@ -1,0 +1,70 @@
+@page "/"
+@implements IDisposable
+@inject LiveStateService State
+<PageTitle>Live</PageTitle>
+
+<h1>Bioreactor — Live</h1>
+<p class="text-muted">
+    Last update: @(_lastUpdate?.ToLocalTime().ToString("HH:mm:ss.fff") ?? "—") · @_tags.Count tag(s) · source: Redis
+</p>
+
+@if (_tags.Count == 0)
+{
+    <div class="alert alert-warning">No live data. Is the collector running and Redis reachable?</div>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Tag</th><th>Value</th><th>Quality</th><th>Updated</th></tr></thead>
+        <tbody>
+        @foreach (var t in _tags.OrderBy(x => x.Name))
+        {
+            <tr>
+                <td>@t.Name</td>
+                <td><strong>@t.Value</strong></td>
+                <td>@t.Quality</td>
+                <td>@(t.TimestampUtc == DateTime.MinValue ? "" : t.TimestampUtc.ToLocalTime().ToString("HH:mm:ss"))</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<LiveValue> _tags = Array.Empty<LiveValue>();
+    private DateTime? _lastUpdate;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Refresh();
+        _cts = new CancellationTokenSource();
+        _ = LoopAsync(_cts.Token);
+    }
+
+    private async Task LoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                await Refresh();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task Refresh()
+    {
+        try
+        {
+            _tags = await State.GetTagsAsync();
+            _lastUpdate = await State.GetLastUpdateAsync();
+        }
+        catch { /* Redis unavailable; keep last snapshot */ }
+    }
+
+    public void Dispose() { _cts?.Cancel(); _cts?.Dispose(); }
+}

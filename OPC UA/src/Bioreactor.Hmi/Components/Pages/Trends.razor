@@ -1,0 +1,51 @@
+@page "/trends"
+@inject QuestDbService QuestDb
+<PageTitle>Trends</PageTitle>
+
+<h1>Trends</h1>
+<div class="mb-3">
+    <label class="me-2">Tag:</label>
+    <input class="form-control d-inline-block" style="width:240px" @bind="_tag" />
+    <button class="btn btn-primary ms-2" @onclick="Load">Load</button>
+</div>
+
+@if (_error is not null) { <div class="alert alert-danger">@_error</div> }
+
+@if (_rows.Count > 0)
+{
+    <table class="table table-sm table-striped">
+        <thead><tr>@foreach (var c in _columns) { <th>@c</th> }</tr></thead>
+        <tbody>
+        @foreach (var r in _rows) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }
+        </tbody>
+    </table>
+}
+else if (_error is null)
+{
+    <p class="text-muted">No rows. Ensure the collector writes to QuestDB. For rich charts use Grafana.</p>
+}
+
+@code {
+    private string _tag = "T1_Temp_Sensor";
+    private List<string> _columns = new();
+    private List<List<string>> _rows = new();
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        try
+        {
+            _error = null;
+            var tag = _tag.Replace("'", string.Empty);
+            var json = await QuestDb.QueryAsync($"SELECT timestamp, value, quality FROM TagHistory WHERE tag = '{tag}' ORDER BY timestamp DESC LIMIT 100");
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            _columns = doc.RootElement.GetProperty("columns").EnumerateArray()
+                .Select(c => c.GetProperty("name").GetString() ?? string.Empty).ToList();
+            _rows = doc.RootElement.GetProperty("dataset").EnumerateArray()
+                .Select(row => row.EnumerateArray().Select(v => v.ToString()).ToList()).ToList();
+        }
+        catch (Exception ex) { _error = ex.Message; _rows.Clear(); _columns.Clear(); }
+    }
+}
