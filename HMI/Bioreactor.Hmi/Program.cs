@@ -49,7 +49,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Login / logout / health (anonymous endpoints).
-app.MapPost("/login", async (HttpContext ctx, IConfiguration cfg) =>
+// POST target is "/auth/login" (not "/login"): the static-SSR "/login" page also
+// matches POST /login, which would otherwise raise AmbiguousMatchException.
+app.MapPost("/auth/login", async (HttpContext ctx, IConfiguration cfg) =>
 {
     var form = await ctx.Request.ReadFormAsync();
     var user = form["username"].ToString();

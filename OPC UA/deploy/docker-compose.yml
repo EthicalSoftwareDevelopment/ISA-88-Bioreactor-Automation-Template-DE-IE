@@ -59,7 +59,7 @@ services:
       - "traefik.http.services.hmi.loadbalancer.sticky.cookie=true"
 
   traefik:
-    image: traefik:v3.1
+    image: traefik:latest
     restart: unless-stopped
     command:
       - "--providers.docker=true"

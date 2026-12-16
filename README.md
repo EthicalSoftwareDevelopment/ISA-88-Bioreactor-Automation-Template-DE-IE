@@ -6,7 +6,7 @@ architecture can be built from reusable equipment modules and connected to live
 dashboards, historians and redundant data acquisition — packaged so it can be
 adapted to a new site through configuration.
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)
+![.NET](https://img.shields.io/badge/.NET-11.0-512BD4)
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
 ## Overview

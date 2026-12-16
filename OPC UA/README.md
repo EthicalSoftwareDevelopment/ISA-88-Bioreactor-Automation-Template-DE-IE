@@ -1,6 +1,6 @@
 # Bioreactor OPC UA Client
 
-C# (.NET 8) OPC UA client for the **ISA-88 Bioreactor Automation Template**. It
+C# (.NET 11) OPC UA client for the **ISA-88 Bioreactor Automation Template**. It
 connects to the **CODESYS OPC UA server**, subscribes to the bioreactor symbol
 set, supports guarded writes, and persists history + alarms to **SQLite**.
 
@@ -9,7 +9,7 @@ server side, `FR-SRV-*`, is set up in the CODESYS IDE — see `../PHASE1-RUNBOOK
 
 ## Requirements
 
-- **.NET 8 SDK**
+- **.NET 11 SDK**
 - A reachable **CODESYS OPC UA server** (Phase 1) with the symbols published.
 
 ## Layout
@@ -18,7 +18,7 @@ server side, `FR-SRV-*`, is set up in the CODESYS IDE — see `../PHASE1-RUNBOOK
 OPC UA/
 ├── BioreactorOpcUaClient.slnx
 └── src/BioreactorOpcUaClient/
-    ├── BioreactorOpcUaClient.csproj   # net8.0; OPC Foundation + Microsoft.Data.Sqlite
+    ├── BioreactorOpcUaClient.csproj   # net11.0; OPC Foundation + Microsoft.Data.Sqlite
     ├── appsettings.json               # endpoint, tags, DB (no secrets in code)
     ├── Program.cs                     # host loop (start, reconnect, clean shutdown)
     ├── AppConfig.cs                   # config models (OpcUa, Database, TagDefinition)
