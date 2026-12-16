@@ -1,18 +1,42 @@
 # ---------------------------------------------------------------------------
-# Non-versioned governance & AI-assistant documents (kept local; not committed)
+# Build output (all projects)
 # ---------------------------------------------------------------------------
+**/bin/
+**/obj/
 
-# Requirements, roadmap, guidelines, issues & runbook docs
+# ---------------------------------------------------------------------------
+# IDE / editor
+# ---------------------------------------------------------------------------
+**/.vs/
+*.user
+*.suo
+*.rsuser
+
+# ---------------------------------------------------------------------------
+# Local secrets / environment (never commit — see .env.example)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Runtime data: SQLite history, WAL files, store-and-forward spill, logs
+# ---------------------------------------------------------------------------
+**/data/
+**/spill/
+*.log
+
+# ---------------------------------------------------------------------------
+# Non-versioned internal documents (requirements, roadmap, process & technical
+# notes, architecture) — kept local only; not published.
+# ---------------------------------------------------------------------------
 /REQUIREMENTS.md
 /ROADMAP.md
 /BEST_PRACTICES.md
 /ISSUES.md
 /PHASE1-RUNBOOK.md
-
-# AI-assistant rules & guardrails
 /.clinerules/
 /.github/copilot-instructions.md
-
-# Build output (all projects)
-**/bin/
-**/obj/
+/docs/architecture.md
+REQUIREMENTS.md
+ROADMAP.md

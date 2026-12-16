@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="Bioreactor.Core/Bioreactor.Core.csproj" />
+  </Folder>
+  <Folder Name="/collector/">
+    <Project Path="OPC UA/src/BioreactorOpcUaClient/BioreactorOpcUaClient.csproj" />
+  </Folder>
+  <Folder Name="/hmi/">
+    <Project Path="HMI/Bioreactor.Hmi/Bioreactor.Hmi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="OPC UA/tests/BioreactorOpcUaClient.Tests/BioreactorOpcUaClient.Tests.csproj" />
+  </Folder>
+</Solution>

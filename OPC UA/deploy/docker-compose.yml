@@ -28,8 +28,8 @@ services:
     volumes:
       - ./collector.appsettings.json:/app/appsettings.json:ro
       - collector-spill:/app/spill   # durable store-and-forward spill (FR-HIST-04)
-    # Run two instances (active/standby) — leadership via Redis:
-    #   docker compose up --scale collector=2
+    # Two instances (active/standby) — leadership via Redis. `deploy.replicas`
+    # is honoured by `docker compose up`; alternatively pass `--scale collector=2`.
     deploy:
       replicas: 2
 
@@ -43,9 +43,10 @@ services:
       - questdb
     environment:
       - ASPNETCORE_HTTP_PORTS=8080
-      # HMI login (CHANGE ME in production; inject secrets via env, not the image) — FR-HMI-05
-      - Auth__Username=operator
-      - Auth__Password=operator
+      # HMI login (FR-HMI-05). Set HMI_AUTH_USERNAME / HMI_AUTH_PASSWORD in a
+      # git-ignored .env (see .env.example). Never bake real secrets into the image.
+      - Auth__Username=${HMI_AUTH_USERNAME:-operator}
+      - Auth__Password=${HMI_AUTH_PASSWORD:-operator}
     volumes:
       - ./hmi.appsettings.json:/app/appsettings.json:ro
     deploy:

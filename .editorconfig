@@ -1,0 +1,39 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{cs}]
+indent_style = space
+indent_size = 4
+dotnet_sort_system_directives_first = true
+csharp_new_line_before_open_brace = all
+
+[*.{json,yml,yaml,csproj,props,targets,slnx,xml}]
+indent_style = space
+indent_size = 2
+
+[*.{md,razor,cshtml}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+
+# CODESYS/ is change-controlled (see .clinerules/project-rules.md).
+# No formatting rules are imposed on the automation project.
+[CODESYS/**]
+indent_style = unset
+indent_size = unset
+tab_width = unset
+trim_trailing_whitespace = unset
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
